@@ -1,6 +1,8 @@
 
 // File: @openzeppelin/contracts/token/ERC20/IERC20.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.0;
 
 /**
@@ -77,7 +79,43 @@ interface IERC20 {
     event Approval(address indexed owner, address indexed spender, uint256 value);
 }
 
+// File: contracts/child/ChildChainManager/IChildChainManager.sol
+
+pragma solidity 0.6.6;
+
+interface IChildChainManager {
+    event TokenMapped(address indexed rootToken, address indexed childToken);
+
+    function mapToken(address rootToken, address childToken) external;
+
+    function onStateReceive(uint256 id, bytes calldata data) external;
+}
+
+// File: contracts/child/ChildToken/IChildToken.sol
+
+pragma solidity 0.6.6;
+
+interface IChildToken {
+    function deposit(address user, bytes calldata depositData) external;
+}
+
+// File: contracts/common/Initializable.sol
+
+pragma solidity ^0.6.6;
+
+contract Initializable {
+    bool inited = false;
+
+    modifier initializer() {
+        require(!inited, "already inited");
+        inited = true;
+        _;
+    }
+}
+
 // File: @openzeppelin/contracts/utils/EnumerableSet.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.0;
 
@@ -323,6 +361,8 @@ library EnumerableSet {
 
 // File: @openzeppelin/contracts/utils/Address.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.2;
 
 /**
@@ -380,9 +420,94 @@ library Address {
         (bool success, ) = recipient.call{ value: amount }("");
         require(success, "Address: unable to send value, recipient may have reverted");
     }
+
+    /**
+     * @dev Performs a Solidity function call using a low level `call`. A
+     * plain`call` is an unsafe replacement for a function call: use this
+     * function instead.
+     *
+     * If `target` reverts with a revert reason, it is bubbled up by this
+     * function (like regular Solidity function calls).
+     *
+     * Requirements:
+     *
+     * - `target` must be a contract.
+     * - calling `target` with `data` must not revert.
+     *
+     * _Available since v3.1._
+     */
+    function functionCall(address target, bytes memory data) internal returns (bytes memory) {
+      return functionCall(target, data, "Address: low-level call failed");
+    }
+
+    /**
+     * @dev Same as {xref-Address-functionCall-address-bytes-}[`functionCall`], but with
+     * `errorMessage` as a fallback revert reason when `target` reverts.
+     *
+     * _Available since v3.1._
+     */
+    function functionCall(address target, bytes memory data, string memory errorMessage) internal returns (bytes memory) {
+        return _functionCallWithValue(target, data, 0, errorMessage);
+    }
+
+    /**
+     * @dev Performs a Solidity function call using a low level `call`,
+     * transferring `value` wei. A plain`call` is an unsafe replacement for a
+     * function call: use this function instead.
+     *
+     * If `target` reverts with a revert reason, it is bubbled up by this
+     * function (like regular Solidity function calls).
+     *
+     * Requirements:
+     *
+     * - `target` must be a contract.
+     * - the calling contract must have an ETH balance of at least `value`.
+     * - calling `target` with `data` must not revert.
+     *
+     * _Available since v3.1._
+     */
+    function functionCallWithValue(address target, bytes memory data, uint256 value) internal returns (bytes memory) {
+        return functionCallWithValue(target, data, value, "Address: low-level call with value failed");
+    }
+
+    /**
+     * @dev Same as {xref-Address-functionCallWithValue-address-bytes-uint256-}[`functionCallWithValue`], but
+     * with `errorMessage` as a fallback revert reason when `target` reverts.
+     *
+     * _Available since v3.1._
+     */
+    function functionCallWithValue(address target, bytes memory data, uint256 value, string memory errorMessage) internal returns (bytes memory) {
+        require(address(this).balance >= value, "Address: insufficient balance for call");
+        return _functionCallWithValue(target, data, value, errorMessage);
+    }
+
+    function _functionCallWithValue(address target, bytes memory data, uint256 weiValue, string memory errorMessage) private returns (bytes memory) {
+        require(isContract(target), "Address: call to non-contract");
+
+        // solhint-disable-next-line avoid-low-level-calls
+        (bool success, bytes memory returndata) = target.call{ value: weiValue }(data);
+        if (success) {
+            return returndata;
+        } else {
+            // Look for revert reason and bubble it up if present
+            if (returndata.length > 0) {
+                // The easiest way to bubble the revert reason is using memory via assembly
+
+                // solhint-disable-next-line no-inline-assembly
+                assembly {
+                    let returndata_size := mload(returndata)
+                    revert(add(32, returndata), returndata_size)
+                }
+            } else {
+                revert(errorMessage);
+            }
+        }
+    }
 }
 
 // File: @openzeppelin/contracts/GSN/Context.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.0;
 
@@ -396,11 +521,7 @@ pragma solidity ^0.6.0;
  *
  * This contract is only required for intermediate, library-like contracts.
  */
-contract Context {
-    // Empty internal constructor, to prevent people from mistakenly deploying
-    // an instance of this contract, which should be used via inheritance.
-    constructor () internal { }
-
+abstract contract Context {
     function _msgSender() internal view virtual returns (address payable) {
         return msg.sender;
     }
@@ -412,6 +533,8 @@ contract Context {
 }
 
 // File: @openzeppelin/contracts/access/AccessControl.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.0;
 
@@ -435,7 +558,7 @@ pragma solidity ^0.6.0;
  *
  * ```
  * function foo() public {
- *     require(hasRole(MY_ROLE, _msgSender()));
+ *     require(hasRole(MY_ROLE, msg.sender));
  *     ...
  * }
  * ```
@@ -448,6 +571,10 @@ pragma solidity ^0.6.0;
  * that only accounts with this role will be able to grant or revoke other
  * roles. More complex role relationships can be created by using
  * {_setRoleAdmin}.
+ *
+ * WARNING: The `DEFAULT_ADMIN_ROLE` is also its own admin: it has permission to
+ * grant and revoke this role. Extra precautions should be taken to secure
+ * accounts that have been granted it.
  */
 abstract contract AccessControl is Context {
     using EnumerableSet for EnumerableSet.AddressSet;
@@ -461,6 +588,16 @@ abstract contract AccessControl is Context {
     mapping (bytes32 => RoleData) private _roles;
 
     bytes32 public constant DEFAULT_ADMIN_ROLE = 0x00;
+
+    /**
+     * @dev Emitted when `newAdminRole` is set as ``role``'s admin role, replacing `previousAdminRole`
+     *
+     * `DEFAULT_ADMIN_ROLE` is the starting admin for all roles, despite
+     * {RoleAdminChanged} not being emitted signaling this.
+     *
+     * _Available since v3.1._
+     */
+    event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole);
 
     /**
      * @dev Emitted when `account` is granted `role`.
@@ -593,8 +730,11 @@ abstract contract AccessControl is Context {
 
     /**
      * @dev Sets `adminRole` as ``role``'s admin role.
+     *
+     * Emits a {RoleAdminChanged} event.
      */
     function _setRoleAdmin(bytes32 role, bytes32 adminRole) internal virtual {
+        emit RoleAdminChanged(role, _roles[role].adminRole, adminRole);
         _roles[role].adminRole = adminRole;
     }
 
@@ -611,90 +751,82 @@ abstract contract AccessControl is Context {
     }
 }
 
-// File: contracts/child/IChildChainManager.sol
+// File: contracts/child/ChildChainManager/ChildChainManager.sol
 
-pragma solidity 0.6.6;
-
-
-interface IChildChainManager {
-  event TokenMapped(
-    address indexed rootToken,
-    address indexed childToken
-  );
-
-  event Deposited(
-    address indexed user,
-    address indexed childToken,
-    uint256 indexed amount
-  );
-
-  function mapToken(address rootToken, address childToken) external;
-
-  function onStateReceive(uint256 id, bytes calldata data) external;
-}
-
-// File: contracts/child/IChildToken.sol
-
-pragma solidity 0.6.6;
-
-
-interface IChildToken {
-  function deposit(address user, uint256 amount) external;
-  function withdraw(uint256 amount) external;
-}
-
-// File: contracts/child/ChildChainManager.sol
-
-pragma solidity "0.6.6";
+pragma solidity ^0.6.6;
 
 
 
 
 
-contract ChildChainManager is IChildChainManager, AccessControl {
-  bytes32 public constant MAPPER_ROLE = keccak256("MAPPER_ROLE");
-  bytes32 public constant STATE_SYNCER_ROLE = keccak256("STATE_SYNCER_ROLE");
 
-  mapping(address => address) private _rootToChildToken;
-  mapping(address => address) private _childToRootToken;
+contract ChildChainManager is IChildChainManager, Initializable, AccessControl {
+    bytes32 public constant DEPOSIT = keccak256("DEPOSIT");
+    bytes32 public constant MAP_TOKEN = keccak256("MAP_TOKEN");
+    bytes32 public constant MAPPER_ROLE = keccak256("MAPPER_ROLE");
+    bytes32 public constant STATE_SYNCER_ROLE = keccak256("STATE_SYNCER_ROLE");
 
-  constructor() public {
-    _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
-    _setupRole(MAPPER_ROLE, _msgSender());
-    _setupRole(STATE_SYNCER_ROLE, _msgSender());
-  }
+    mapping(address => address) public rootToChildToken;
+    mapping(address => address) public childToRootToken;
 
-  modifier only(bytes32 role) {
-    require(
-      hasRole(role, _msgSender()),
-      "Insufficient permissions"
-    );
-    _;
-  }
+    modifier only(bytes32 role) {
+        require(
+            hasRole(role, _msgSender()),
+            "ChildChainManager: INSUFFICIENT_PERMISSIONS"
+        );
+        _;
+    }
 
-  function rootToChildToken(address rootToken) public view returns (address) {
-    return _rootToChildToken[rootToken];
-  }
+    function initialize(address _owner) external initializer {
+        _setupRole(DEFAULT_ADMIN_ROLE, _owner);
+        _setupRole(MAPPER_ROLE, _owner);
+        _setupRole(STATE_SYNCER_ROLE, _owner);
+    }
 
-  function childToRootToken(address childToken) public view returns (address) {
-    return _childToRootToken[childToken];
-  }
+    function mapToken(address rootToken, address childToken)
+        external
+        override
+        only(MAPPER_ROLE)
+    {
+        _mapToken(rootToken, childToken);
+    }
 
-  function mapToken(address rootToken, address childToken) override external only(MAPPER_ROLE) {
-    _rootToChildToken[rootToken] = childToken;
-    _childToRootToken[childToken] = rootToken;
-    emit TokenMapped(rootToken, childToken);
-  }
+    function onStateReceive(uint256, bytes calldata data)
+        external
+        override
+        only(STATE_SYNCER_ROLE)
+    {
+        (bytes32 syncType, bytes memory syncData) = abi.decode(
+            data,
+            (bytes32, bytes)
+        );
 
-  function onStateReceive(uint256 id, bytes calldata data) override external only(STATE_SYNCER_ROLE) {
-    (address user, address rootToken, uint256 amount) = abi.decode(data, (address, address, uint256));
-    address childTokenAddress = _rootToChildToken[rootToken];
-    require(
-      childTokenAddress != address(0x0),
-      "Token not mapped"
-    );
-    IChildToken childTokenContract = IChildToken(childTokenAddress);
-    childTokenContract.deposit(user, amount);
-    emit Deposited(user, childTokenAddress, amount);
-  }
+        if (syncType == DEPOSIT) {
+            _syncDeposit(syncData);
+        } else if (syncType == MAP_TOKEN) {
+            (address rootToken, address childToken, ) = abi.decode(
+                syncData,
+                (address, address, bytes32)
+            );
+            _mapToken(rootToken, childToken);
+        }
+    }
+
+    function _syncDeposit(bytes memory syncData) private {
+        (address user, address rootToken, bytes memory depositData) = abi
+            .decode(syncData, (address, address, bytes));
+        address childTokenAddress = rootToChildToken[rootToken];
+        require(
+            childTokenAddress != address(0x0),
+            "ChildChainManager: TOKEN_NOT_MAPPED"
+        );
+        IChildToken childTokenContract = IChildToken(childTokenAddress);
+        childTokenContract.deposit(user, depositData);
+    }
+
+    function _mapToken(address rootToken, address childToken) private {
+        rootToChildToken[rootToken] = childToken;
+        childToRootToken[childToken] = rootToken;
+        emit TokenMapped(rootToken, childToken);
+    }
 }

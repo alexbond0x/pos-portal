@@ -1,6 +1,8 @@
 
 // File: @openzeppelin/contracts/GSN/Context.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.0;
 
 /*
@@ -13,11 +15,7 @@ pragma solidity ^0.6.0;
  *
  * This contract is only required for intermediate, library-like contracts.
  */
-contract Context {
-    // Empty internal constructor, to prevent people from mistakenly deploying
-    // an instance of this contract, which should be used via inheritance.
-    constructor () internal { }
-
+abstract contract Context {
     function _msgSender() internal view virtual returns (address payable) {
         return msg.sender;
     }
@@ -29,6 +27,8 @@ contract Context {
 }
 
 // File: @openzeppelin/contracts/token/ERC20/IERC20.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.0;
 
@@ -108,6 +108,8 @@ interface IERC20 {
 
 // File: @openzeppelin/contracts/math/SafeMath.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.0;
 
 /**
@@ -131,6 +133,7 @@ library SafeMath {
      * Counterpart to Solidity's `+` operator.
      *
      * Requirements:
+     *
      * - Addition cannot overflow.
      */
     function add(uint256 a, uint256 b) internal pure returns (uint256) {
@@ -147,6 +150,7 @@ library SafeMath {
      * Counterpart to Solidity's `-` operator.
      *
      * Requirements:
+     *
      * - Subtraction cannot overflow.
      */
     function sub(uint256 a, uint256 b) internal pure returns (uint256) {
@@ -160,6 +164,7 @@ library SafeMath {
      * Counterpart to Solidity's `-` operator.
      *
      * Requirements:
+     *
      * - Subtraction cannot overflow.
      */
     function sub(uint256 a, uint256 b, string memory errorMessage) internal pure returns (uint256) {
@@ -176,6 +181,7 @@ library SafeMath {
      * Counterpart to Solidity's `*` operator.
      *
      * Requirements:
+     *
      * - Multiplication cannot overflow.
      */
     function mul(uint256 a, uint256 b) internal pure returns (uint256) {
@@ -201,6 +207,7 @@ library SafeMath {
      * uses an invalid opcode to revert (consuming all remaining gas).
      *
      * Requirements:
+     *
      * - The divisor cannot be zero.
      */
     function div(uint256 a, uint256 b) internal pure returns (uint256) {
@@ -216,10 +223,10 @@ library SafeMath {
      * uses an invalid opcode to revert (consuming all remaining gas).
      *
      * Requirements:
+     *
      * - The divisor cannot be zero.
      */
     function div(uint256 a, uint256 b, string memory errorMessage) internal pure returns (uint256) {
-        // Solidity only automatically asserts when dividing by 0
         require(b > 0, errorMessage);
         uint256 c = a / b;
         // assert(a == b * c + a % b); // There is no case in which this doesn't hold
@@ -236,6 +243,7 @@ library SafeMath {
      * invalid opcode to revert (consuming all remaining gas).
      *
      * Requirements:
+     *
      * - The divisor cannot be zero.
      */
     function mod(uint256 a, uint256 b) internal pure returns (uint256) {
@@ -251,6 +259,7 @@ library SafeMath {
      * invalid opcode to revert (consuming all remaining gas).
      *
      * Requirements:
+     *
      * - The divisor cannot be zero.
      */
     function mod(uint256 a, uint256 b, string memory errorMessage) internal pure returns (uint256) {
@@ -260,6 +269,8 @@ library SafeMath {
 }
 
 // File: @openzeppelin/contracts/utils/Address.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.2;
 
@@ -318,9 +329,94 @@ library Address {
         (bool success, ) = recipient.call{ value: amount }("");
         require(success, "Address: unable to send value, recipient may have reverted");
     }
+
+    /**
+     * @dev Performs a Solidity function call using a low level `call`. A
+     * plain`call` is an unsafe replacement for a function call: use this
+     * function instead.
+     *
+     * If `target` reverts with a revert reason, it is bubbled up by this
+     * function (like regular Solidity function calls).
+     *
+     * Requirements:
+     *
+     * - `target` must be a contract.
+     * - calling `target` with `data` must not revert.
+     *
+     * _Available since v3.1._
+     */
+    function functionCall(address target, bytes memory data) internal returns (bytes memory) {
+      return functionCall(target, data, "Address: low-level call failed");
+    }
+
+    /**
+     * @dev Same as {xref-Address-functionCall-address-bytes-}[`functionCall`], but with
+     * `errorMessage` as a fallback revert reason when `target` reverts.
+     *
+     * _Available since v3.1._
+     */
+    function functionCall(address target, bytes memory data, string memory errorMessage) internal returns (bytes memory) {
+        return _functionCallWithValue(target, data, 0, errorMessage);
+    }
+
+    /**
+     * @dev Performs a Solidity function call using a low level `call`,
+     * transferring `value` wei. A plain`call` is an unsafe replacement for a
+     * function call: use this function instead.
+     *
+     * If `target` reverts with a revert reason, it is bubbled up by this
+     * function (like regular Solidity function calls).
+     *
+     * Requirements:
+     *
+     * - `target` must be a contract.
+     * - the calling contract must have an ETH balance of at least `value`.
+     * - calling `target` with `data` must not revert.
+     *
+     * _Available since v3.1._
+     */
+    function functionCallWithValue(address target, bytes memory data, uint256 value) internal returns (bytes memory) {
+        return functionCallWithValue(target, data, value, "Address: low-level call with value failed");
+    }
+
+    /**
+     * @dev Same as {xref-Address-functionCallWithValue-address-bytes-uint256-}[`functionCallWithValue`], but
+     * with `errorMessage` as a fallback revert reason when `target` reverts.
+     *
+     * _Available since v3.1._
+     */
+    function functionCallWithValue(address target, bytes memory data, uint256 value, string memory errorMessage) internal returns (bytes memory) {
+        require(address(this).balance >= value, "Address: insufficient balance for call");
+        return _functionCallWithValue(target, data, value, errorMessage);
+    }
+
+    function _functionCallWithValue(address target, bytes memory data, uint256 weiValue, string memory errorMessage) private returns (bytes memory) {
+        require(isContract(target), "Address: call to non-contract");
+
+        // solhint-disable-next-line avoid-low-level-calls
+        (bool success, bytes memory returndata) = target.call{ value: weiValue }(data);
+        if (success) {
+            return returndata;
+        } else {
+            // Look for revert reason and bubble it up if present
+            if (returndata.length > 0) {
+                // The easiest way to bubble the revert reason is using memory via assembly
+
+                // solhint-disable-next-line no-inline-assembly
+                assembly {
+                    let returndata_size := mload(returndata)
+                    revert(add(32, returndata), returndata_size)
+                }
+            } else {
+                revert(errorMessage);
+            }
+        }
+    }
 }
 
 // File: @openzeppelin/contracts/token/ERC20/ERC20.sol
+
+// SPDX-License-Identifier: MIT
 
 pragma solidity ^0.6.0;
 
@@ -333,7 +429,7 @@ pragma solidity ^0.6.0;
  *
  * This implementation is agnostic to the way tokens are created. This means
  * that a supply mechanism has to be added in a derived contract using {_mint}.
- * For a generic mechanism see {ERC20MinterPauser}.
+ * For a generic mechanism see {ERC20PresetMinterPauser}.
  *
  * TIP: For a detailed writeup see our guide
  * https://forum.zeppelin.solutions/t/how-to-implement-erc20-supply-mechanisms/226[How
@@ -629,6 +725,8 @@ contract ERC20 is Context, IERC20 {
 
 // File: @openzeppelin/contracts/utils/EnumerableSet.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.0;
 
 /**
@@ -873,6 +971,8 @@ library EnumerableSet {
 
 // File: @openzeppelin/contracts/access/AccessControl.sol
 
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.6.0;
 
 
@@ -895,7 +995,7 @@ pragma solidity ^0.6.0;
  *
  * ```
  * function foo() public {
- *     require(hasRole(MY_ROLE, _msgSender()));
+ *     require(hasRole(MY_ROLE, msg.sender));
  *     ...
  * }
  * ```
@@ -908,6 +1008,10 @@ pragma solidity ^0.6.0;
  * that only accounts with this role will be able to grant or revoke other
  * roles. More complex role relationships can be created by using
  * {_setRoleAdmin}.
+ *
+ * WARNING: The `DEFAULT_ADMIN_ROLE` is also its own admin: it has permission to
+ * grant and revoke this role. Extra precautions should be taken to secure
+ * accounts that have been granted it.
  */
 abstract contract AccessControl is Context {
     using EnumerableSet for EnumerableSet.AddressSet;
@@ -921,6 +1025,16 @@ abstract contract AccessControl is Context {
     mapping (bytes32 => RoleData) private _roles;
 
     bytes32 public constant DEFAULT_ADMIN_ROLE = 0x00;
+
+    /**
+     * @dev Emitted when `newAdminRole` is set as ``role``'s admin role, replacing `previousAdminRole`
+     *
+     * `DEFAULT_ADMIN_ROLE` is the starting admin for all roles, despite
+     * {RoleAdminChanged} not being emitted signaling this.
+     *
+     * _Available since v3.1._
+     */
+    event RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole);
 
     /**
      * @dev Emitted when `account` is granted `role`.
@@ -1053,8 +1167,11 @@ abstract contract AccessControl is Context {
 
     /**
      * @dev Sets `adminRole` as ``role``'s admin role.
+     *
+     * Emits a {RoleAdminChanged} event.
      */
     function _setRoleAdmin(bytes32 role, bytes32 adminRole) internal virtual {
+        emit RoleAdminChanged(role, _roles[role].adminRole, adminRole);
         _roles[role].adminRole = adminRole;
     }
 
@@ -1071,14 +1188,12 @@ abstract contract AccessControl is Context {
     }
 }
 
-// File: contracts/child/IChildToken.sol
+// File: contracts/child/ChildToken/IChildToken.sol
 
 pragma solidity 0.6.6;
 
-
 interface IChildToken {
-  function deposit(address user, uint256 amount) external;
-  function withdraw(uint256 amount) external;
+    function deposit(address user, bytes calldata depositData) external;
 }
 
 // File: contracts/common/EIP712Base.sol
@@ -1086,46 +1201,63 @@ interface IChildToken {
 pragma solidity >=0.4.21 <0.7.0;
 
 contract EIP712Base {
-  struct EIP712Domain {
-    string name;
-    string version;
-    uint256 chainId;
-    address verifyingContract;
-  }
-
-  bytes32 internal constant EIP712_DOMAIN_TYPEHASH = keccak256(bytes("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"));
-  bytes32 internal domainSeperator;
-
-  constructor(string memory name, string memory version, uint256 _chainId) public {
-    domainSeperator = keccak256(abi.encode(
-      EIP712_DOMAIN_TYPEHASH,
-      keccak256(bytes(name)),
-      keccak256(bytes(version)),
-      getChainID(_chainId),
-      address(this)
-    ));
-  }
-
-  function getChainID(uint256 _chainId) internal pure returns (uint256 id) {
-    assembly {
-      id := _chainId
+    struct EIP712Domain {
+        string name;
+        string version;
+        uint256 chainId;
+        address verifyingContract;
     }
-  }
 
-  function getDomainSeperator() private view returns(bytes32) {
-    return domainSeperator;
-  }
+    bytes32 internal constant EIP712_DOMAIN_TYPEHASH = keccak256(
+        bytes(
+            "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+        )
+    );
+    bytes32 internal domainSeperator;
 
-  /**
-  * Accept message hash and returns hash message in EIP712 compatible form
-  * So that it can be used to recover signer from signature signed using EIP712 formatted data
-  * https://eips.ethereum.org/EIPS/eip-712
-  * "\\x19" makes the encoding deterministic
-  * "\\x01" is the version byte to make it compatible to EIP-191
-  */
-  function toTypedMessageHash(bytes32 messageHash) internal view returns(bytes32) {
-    return keccak256(abi.encodePacked("\x19\x01", getDomainSeperator(), messageHash));
-  }
+    constructor(
+        string memory name,
+        string memory version,
+        uint256 _chainId
+    ) public {
+        domainSeperator = keccak256(
+            abi.encode(
+                EIP712_DOMAIN_TYPEHASH,
+                keccak256(bytes(name)),
+                keccak256(bytes(version)),
+                getChainID(_chainId),
+                address(this)
+            )
+        );
+    }
+
+    function getChainID(uint256 _chainId) internal pure returns (uint256 id) {
+        assembly {
+            id := _chainId
+        }
+    }
+
+    function getDomainSeperator() private view returns (bytes32) {
+        return domainSeperator;
+    }
+
+    /**
+     * Accept message hash and returns hash message in EIP712 compatible form
+     * So that it can be used to recover signer from signature signed using EIP712 formatted data
+     * https://eips.ethereum.org/EIPS/eip-712
+     * "\\x19" makes the encoding deterministic
+     * "\\x01" is the version byte to make it compatible to EIP-191
+     */
+    function toTypedMessageHash(bytes32 messageHash)
+        internal
+        view
+        returns (bytes32)
+    {
+        return
+            keccak256(
+                abi.encodePacked("\x19\x01", getDomainSeperator(), messageHash)
+            );
+    }
 }
 
 // File: contracts/common/NetworkAgnostic.sol
@@ -1135,75 +1267,108 @@ pragma solidity >=0.4.21 <0.7.0;
 
 
 contract NetworkAgnostic is EIP712Base {
-  using SafeMath for uint256;
-  bytes32 private constant META_TRANSACTION_TYPEHASH = keccak256(bytes("MetaTransaction(uint256 nonce,address from,bytes functionSignature)"));
-  event MetaTransactionExecuted(address userAddress, address payable relayerAddress, bytes functionSignature);
-  mapping(address => uint256) nonces;
+    using SafeMath for uint256;
+    bytes32 private constant META_TRANSACTION_TYPEHASH = keccak256(
+        bytes(
+            "MetaTransaction(uint256 nonce,address from,bytes functionSignature)"
+        )
+    );
+    event MetaTransactionExecuted(
+        address userAddress,
+        address payable relayerAddress,
+        bytes functionSignature
+    );
+    mapping(address => uint256) nonces;
 
-  /*
-   * Meta transaction structure.
-   * No point of including value field here as if user is doing value transfer then he has the funds to pay for gas
-   * He should call the desired function directly in that case.
-   */
-  struct MetaTransaction {
-    uint256 nonce;
-    address from;
-    bytes functionSignature;
-  }
-
-  constructor(string memory name, string memory version, uint256 chainId) public EIP712Base(name, version, chainId) {}
-
-  function executeMetaTransaction(address userAddress,
-    bytes memory functionSignature, bytes32 sigR, bytes32 sigS, uint8 sigV) public payable returns(bytes memory) {
-    MetaTransaction memory metaTx = MetaTransaction({
-      nonce: nonces[userAddress],
-      from: userAddress,
-      functionSignature: functionSignature
-    });
-    require(verify(userAddress, metaTx, sigR, sigS, sigV), "Signer and signature do not match");
-    // Append userAddress and relayer address at the end to extract it from calling context
-    (bool success, bytes memory returnData) = address(this).call(abi.encodePacked(functionSignature, userAddress));
-    require(success, "Function call not successfull");
-    nonces[userAddress] = nonces[userAddress].add(1);
-    emit MetaTransactionExecuted(userAddress, msg.sender, functionSignature);
-    return returnData;
-  }
-
-  function hashMetaTransaction(MetaTransaction memory metaTx) internal pure returns (bytes32) {
-    return keccak256(abi.encode(
-      META_TRANSACTION_TYPEHASH,
-      metaTx.nonce,
-      metaTx.from,
-      keccak256(metaTx.functionSignature)
-    ));
-  }
-
-  function getNonce(address user) public view returns(uint256 nonce) {
-    nonce = nonces[user];
-  }
-
-  function verify(address signer, MetaTransaction memory metaTx, bytes32 sigR, bytes32 sigS, uint8 sigV) internal view returns (bool) {
-    return signer == ecrecover(toTypedMessageHash(hashMetaTransaction(metaTx)), sigV, sigR, sigS);
-  }
-  function _msgSender() internal virtual view returns(address payable sender) {
-    if(msg.sender == address(this)) {
-      bytes memory array = msg.data;
-      uint256 index = msg.data.length;
-      assembly {
-        // Load the 32 bytes word from memory with the address on the lower 20 bytes, and mask those.
-        sender := and(mload(add(array, index)), 0xffffffffffffffffffffffffffffffffffffffff)
-      }
-    } else {
-      sender = msg.sender;
+    /*
+     * Meta transaction structure.
+     * No point of including value field here as if user is doing value transfer then he has the funds to pay for gas
+     * He should call the desired function directly in that case.
+     */
+    struct MetaTransaction {
+        uint256 nonce;
+        address from;
+        bytes functionSignature;
     }
-    return sender;
-  }
 
-  // To recieve ether in contract
-  receive() external payable {}
+    constructor(
+        string memory name,
+        string memory version,
+        uint256 chainId
+    ) public EIP712Base(name, version, chainId) {}
+
+    function executeMetaTransaction(
+        address userAddress,
+        bytes memory functionSignature,
+        bytes32 sigR,
+        bytes32 sigS,
+        uint8 sigV
+    ) public payable returns (bytes memory) {
+        MetaTransaction memory metaTx = MetaTransaction({
+            nonce: nonces[userAddress],
+            from: userAddress,
+            functionSignature: functionSignature
+        });
+        require(
+            verify(userAddress, metaTx, sigR, sigS, sigV),
+            "Signer and signature do not match"
+        );
+        // Append userAddress and relayer address at the end to extract it from calling context
+        (bool success, bytes memory returnData) = address(this).call(
+            abi.encodePacked(functionSignature, userAddress)
+        );
+        require(success, "Function call not successfull");
+        nonces[userAddress] = nonces[userAddress].add(1);
+        emit MetaTransactionExecuted(
+            userAddress,
+            msg.sender,
+            functionSignature
+        );
+        return returnData;
+    }
+
+    function hashMetaTransaction(MetaTransaction memory metaTx)
+        internal
+        pure
+        returns (bytes32)
+    {
+        return
+            keccak256(
+                abi.encode(
+                    META_TRANSACTION_TYPEHASH,
+                    metaTx.nonce,
+                    metaTx.from,
+                    keccak256(metaTx.functionSignature)
+                )
+            );
+    }
+
+    function getNonce(address user) public view returns (uint256 nonce) {
+        nonce = nonces[user];
+    }
+
+    function verify(
+        address signer,
+        MetaTransaction memory metaTx,
+        bytes32 sigR,
+        bytes32 sigS,
+        uint8 sigV
+    ) internal view returns (bool) {
+        return
+            signer ==
+            ecrecover(
+                toTypedMessageHash(hashMetaTransaction(metaTx)),
+                sigV,
+                sigR,
+                sigS
+            );
+    }
+
+    // To recieve ether in contract
+    receive() external payable {}
 }
 
-// File: contracts/child/ChildToken.sol
+// File: contracts/child/ChildToken/ChildERC20.sol
 
 pragma solidity "0.6.6";
 
@@ -1211,83 +1376,73 @@ pragma solidity "0.6.6";
 
 
 
-contract ChildToken is ERC20, IChildToken, AccessControl, NetworkAgnostic {
-  bytes32 public constant DEPOSITOR_ROLE = keccak256("DEPOSITOR_ROLE");
+contract ChildERC20 is ERC20, IChildToken, AccessControl, NetworkAgnostic {
+    bytes32 public constant DEPOSITOR_ROLE = keccak256("DEPOSITOR_ROLE");
 
-  address private _rootToken;
+    constructor(
+        string memory name,
+        string memory symbol,
+        uint8 _decimals
+    ) public ERC20(name, symbol) NetworkAgnostic(name, "1", 3) {
+        _setupDecimals(_decimals);
+        _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
+        _setupRole(DEPOSITOR_ROLE, _msgSender());
+    }
 
-  event Burned(
-    address indexed rootToken,
-    address indexed user,
-    uint256 amount
-  );
+    modifier only(bytes32 role) {
+        require(hasRole(role, _msgSender()), "ChildERC20: INSUFFICIENT_PERMISSIONS");
+        _;
+    }
 
-  constructor(
-    string memory name,
-    string memory symbol,
-    uint8 decimals
-  ) 
-    public
-    ERC20(name, symbol)
-    NetworkAgnostic(name, "1", 3)
-  {
-    _setupDecimals(decimals);
-    _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
-    _setupRole(DEPOSITOR_ROLE, _msgSender());
-  }
+    function _msgSender()
+        internal
+        override
+        view
+        returns (address payable sender)
+    {
+        if (msg.sender == address(this)) {
+            bytes memory array = msg.data;
+            uint256 index = msg.data.length;
+            assembly {
+                // Load the 32 bytes word from memory with the address on the lower 20 bytes, and mask those.
+                sender := and(
+                    mload(add(array, index)),
+                    0xffffffffffffffffffffffffffffffffffffffff
+                )
+            }
+        } else {
+            sender = msg.sender;
+        }
+        return sender;
+    }
 
-  modifier only(bytes32 role) {
-    require(
-      hasRole(role, _msgSender()),
-      "Insufficient permissions"
-    );
-    _;
-  }
+    function deposit(address user, bytes calldata depositData)
+        external
+        override
+        only(DEPOSITOR_ROLE)
+    {
+        uint256 amount = abi.decode(depositData, (uint256));
+        require(amount > 0, "ChildERC20: INVALID_AMOUNT");
+        require(user != address(0x0), "ChildERC20: INVALID_DEPOSIT_USER");
+        _mint(user, amount);
+    }
 
-  function setRootToken(address newRootToken) external only(DEFAULT_ADMIN_ROLE) {
-    _rootToken = newRootToken;
-  }
+    function withdraw(uint256 amount) external {
+        require(amount > 0, "ChildERC20: INVALID_WITHDRAW_AMOUNT");
+        require(
+            amount <= balanceOf(_msgSender()),
+            "ChildERC20: INSUFFICIENT_BALANCE"
+        );
 
-  function rootToken() public view returns (address) {
-    return _rootToken;
-  }
-  
-  function _msgSender() internal view override(Context, NetworkAgnostic) returns (address payable) {
-    return NetworkAgnostic._msgSender();
-  }
-
-  function deposit(address user, uint256 amount) override external only(DEPOSITOR_ROLE) {
-    require(
-      amount > 0,
-      "amount should be possitive"
-    );
-    require(
-      user != address(0x0),
-      "Cannot deposit for zero address"
-    );
-    _mint(user, amount);
-  }
-
-  function withdraw(uint256 amount) override external {
-    require(
-      amount > 0,
-      "withdraw amount should be positie"
-    );
-    require(
-      amount <= balanceOf(_msgSender()),
-      "withdraw amount cannot be more than balance"
-    );
-
-    _burn(_msgSender(), amount);
-    emit Burned(_rootToken, _msgSender(), amount);
-  }
+        _burn(_msgSender(), amount);
+    }
 }
 
-// File: contracts/child/MaticWETH.sol
+// File: contracts/child/ChildToken/MaticWETH.sol
 
 pragma solidity "0.6.6";
 
 
-contract MaticWETH is ChildToken {
-  constructor() public ChildToken("Wrapped Ether", "WETH", 18) {}
+contract MaticWETH is ChildERC20 {
+    constructor() public ChildERC20("Wrapped Ether", "WETH", 18) {}
 }
