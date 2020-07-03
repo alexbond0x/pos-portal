@@ -1486,7 +1486,7 @@ abstract contract AccessControl is Context {
 
 // File: contracts/child/ChildToken/IChildToken.sol
 
-pragma solidity 0.6.6;
+pragma solidity ^0.6.6;
 
 interface IChildToken {
     function deposit(address user, bytes calldata depositData) external;
@@ -1494,7 +1494,7 @@ interface IChildToken {
 
 // File: contracts/child/ChildToken/ChildERC1155.sol
 
-pragma solidity "0.6.6";
+pragma solidity ^0.6.6;
 
 
 
@@ -1505,7 +1505,7 @@ pragma solidity "0.6.6";
 contract ChildERC1155 is ERC1155, IChildToken, AccessControl {
     bytes32 public constant DEPOSITOR_ROLE = keccak256("DEPOSITOR_ROLE");
 
-    constructor(string memory uri) public ERC1155(uri) {
+    constructor(string memory uri_) public ERC1155(uri_) {
         _setupRole(DEFAULT_ADMIN_ROLE, _msgSender());
         _setupRole(DEPOSITOR_ROLE, _msgSender());
     }
